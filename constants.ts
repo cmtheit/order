@@ -1,0 +1,1 @@
+export const config_file_path = "order.config.json" as const
