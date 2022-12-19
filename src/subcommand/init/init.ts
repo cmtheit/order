@@ -1,4 +1,4 @@
-import {Command, program} from "commander";
+import {Command} from "commander";
 import {writeFileSync} from "fs";
 import {config_file_path} from "../../constants";
 

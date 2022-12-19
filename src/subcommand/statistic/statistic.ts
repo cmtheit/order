@@ -1,35 +1,16 @@
 /**
- * 读取 Omk.toml 文件，并利用插件创建输出
+ * 统计输出 .order 配置文件夹下的配置的 order 根下的所有 order 项目的相关信息
  */
 import * as JSZip from "jszip";
 import {gzip} from "zlib";
-import {Command, program} from "commander";
-import {lstatSync, opendirSync, readdirSync, readFile, readFileSync, writeFileSync} from "fs";
+import {Command} from "commander";
+import {lstatSync, readFileSync, writeFileSync} from "fs";
 import {config_file_path} from "../../constants";
 import * as path from "path";
-import {it} from "node:test";
-
-function archiveDir(d: string, jszip: JSZip) {
-    jszip.folder(d)
-    const chd = readdirSync(d)
-    for (const c of chd) {
-        const p = `${d}/${c}`
-        const s = lstatSync(p);
-        if (s.isDirectory()) {
-            archiveDir(p, jszip);
-        } else {
-            archiveFile(p, jszip);
-        }
-    }
-}
-
-function archiveFile(f: string, jzip: JSZip) {
-    jzip.file(f, readFileSync(f))
-}
 
 export
-const make = new Command("make")
-make.action(() => {
+const statistic = new Command("statistic")
+statistic.action(() => {
     // 读取配置文件
     const cfg = JSON.parse(readFileSync(config_file_path).toString('utf-8')) as Cfg;
     switch (cfg.omk["archive-type"]) {

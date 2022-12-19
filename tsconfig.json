@@ -1,13 +1,16 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "ES6",
     "target": "es6",
     "sourceMap": true,
+    "strict": true,
+    "moduleResolution": "node",
     "typeRoots": [
-      "types"
+      "typing"
     ]
   },
-  "exclude": [
-    "node_modules"
+  "include": [
+    "src",
+    "typing"
   ]
 }

@@ -7,3 +7,5 @@ program.name("order")
     .description("创建、打包、管理 order 项目")
     .addCommand(init)
     .addCommand(make)
+
+program.parse()
