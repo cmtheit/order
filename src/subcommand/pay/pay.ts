@@ -23,7 +23,7 @@ class Deliverier extends EventEmitter {
         })
     }
     private pay(money: number) {
-        money = money === -1 ? configObj.configStruct.orderConfig.configStruct.wealth.total / 2 : money
+        money = money === -1 ? configObj.configStruct.orderConfig.configStruct.wealth.total * configObj.configStruct.globalConfig.configStruct.defaultPay : money
         console.log('总价', configObj.configStruct.orderConfig.configStruct.wealth.total)
         configObj.configStruct.orderConfig.configStruct.wealth.payTimes.push({
             time: configObj.configStruct.programConfig.configStruct.launchTime.format(configObj.configStruct.globalConfig.configStruct.timeFormat.pay),

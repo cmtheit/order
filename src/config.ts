@@ -84,14 +84,15 @@ class GlobalConfig extends FileStyleConfig<globalConfigStruct> implements global
     private static readonly defaultTimeFormat = "YYYY-MM-DD HH:mm:ss"
 
     configStruct: globalConfigStruct = {
-        orderConfigFilePath: path.resolve(process.cwd(), "order.config.json"),
+        orderConfigFilePath: "order.config.json",
         ordersRoots: [],
         timeFormat: {                       // 时间格式字符串
             begin: GlobalConfig.defaultTimeFormat,
             due: GlobalConfig.defaultTimeFormat,
             actual: GlobalConfig.defaultTimeFormat,
             pay: GlobalConfig.defaultTimeFormat
-        }
+        },
+        defaultPay: 0.5
     }
 
     constructor() {
@@ -117,9 +118,21 @@ class GlobalConfig extends FileStyleConfig<globalConfigStruct> implements global
                     for (const attr in config) {
                         if (attr === 'timeFormat') {
                             Object.assign(this.configStruct.timeFormat, config[attr])
+                        } else if (attr === "defaultPay") {
+                            try {
+                                const value = parseFloat(config[attr] as unknown as string)
+                                if (value === null) {
+                                    throw new Error("not a value")
+                                } else if (value <= 0 || value > 1) {
+                                    throw new Error("value error")
+                                }
+                                this.configStruct.defaultPay = value
+                            } catch (e) {
+                                console.log(chalk.yellow(`warning: ${programConfigObj.configStruct.orderIniPath} 配置的 ${attr} 属性应为 0~1 之间的小数，读到了${config[attr]}，舍弃. 默认为 0.5.`))
+                            }
                         } else {
                             // @ts-ignore
-                            this.emit('set', attr, config[attr])
+                            this.configStruct[attr] = config[attr]
                         }
                     }
                 } else {
@@ -160,8 +173,9 @@ class GlobalConfig extends FileStyleConfig<globalConfigStruct> implements global
 const orderConfigObj = new
 class OrderConfig extends FileStyleConfig<orderConfigStruct> implements orderConfig {
     configStruct: orderConfigStruct = {
+        name: "order",
         code: "0",
-        comment: "",
+        techTags: [],
         flow: {
             begin: programConfigObj.configStruct.launchTime.format(globalConfigObj.configStruct.timeFormat.begin),
             due: programConfigObj.configStruct.launchTime.format(globalConfigObj.configStruct.timeFormat.due),
@@ -172,13 +186,12 @@ class OrderConfig extends FileStyleConfig<orderConfigStruct> implements orderCon
             archiveType: "zip",
             delivery: "dist.zip"
         },
-        name: "order",
-        techTags: [],
-        version: version.version,
         wealth: {
             total: 0,
             payTimes: []
-        }
+        },
+        version: version.version,
+        comment: "",
     }
 
     init() {

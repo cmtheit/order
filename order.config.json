@@ -1,0 +1,44 @@
+{
+    "name": "order",
+    "code": "thecode",
+    "techTags": [],
+    "flow": {
+        "begin": "2022-12-21 15:07:11",
+        "due": "2022-12-21 15:07:11",
+        "actual": [
+            "2022-12-21 15:21:39"
+        ]
+    },
+    "make": {
+        "includes": [],
+        "archiveType": "zip",
+        "delivery": "dist.zip"
+    },
+    "wealth": {
+        "total": 100,
+        "payTimes": [
+            {
+                "time": "2022-12-21 15:19:07",
+                "money": 0
+            },
+            {
+                "time": "2022-12-21 15:19:26",
+                "money": 80
+            },
+            {
+                "time": "12-21 15:20:13",
+                "money": 80
+            },
+            {
+                "time": "12-21 15:20:30",
+                "money": 50
+            },
+            {
+                "time": "12-21 15:21:09",
+                "money": 200
+            }
+        ]
+    },
+    "version": "2.0.3",
+    "comment": ""
+}

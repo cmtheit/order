@@ -1,0 +1,21 @@
+{
+    "version": "2.0.3",
+    "name": "hello",
+    "code": "hello",
+    "techTags": [],
+    "flow": {
+        "begin": "2022-12-21 14:58:55",
+        "due": "2022-12-21 14:58:55",
+        "actual": []
+    },
+    "make": {
+        "includes": [],
+        "archiveType": "zip",
+        "delivery": "dist.zip"
+    },
+    "wealth": {
+        "total": 0,
+        "payTimes": []
+    },
+    "comment": ""
+}

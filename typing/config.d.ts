@@ -55,7 +55,8 @@ interface globalConfigStruct {
         due: string,
         actual: string,
         pay: string
-    }
+    },
+    defaultPay: number                  // pay 命令默认支付的占比
 }
 
 interface globalConfig extends fileStyleConfig<globalConfigStruct> {

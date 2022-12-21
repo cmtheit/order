@@ -38,9 +38,11 @@ class Creater extends EventEmitter implements creater {
     }
     create(dist: string) {
         fs.mkdir(dist, () => {
-            configObj.configStruct.globalConfig.configStruct.orderConfigFilePath = path.resolve(dist, configObj.configStruct.globalConfig.configStruct.orderConfigFilePath);
+            configObj.configStruct.globalConfig.configStruct.orderConfigFilePath = path.resolve(process.cwd(), dist, configObj.configStruct.globalConfig.configStruct.orderConfigFilePath);
+            configObj.configStruct.orderConfig.configStruct.code = dist
+            configObj.configStruct.orderConfig.configStruct.name = dist
             configObj.configStruct.orderConfig.once('writeBacked', () => {
-                console.log('创建 order 项目目录', chalk.blue(dist), chalk.green('成功'))
+                console.log('创建 order 项目目录', chalk.blue(path.resolve(process.cwd(), dist)), chalk.green('成功'))
                 console.log('创建 order 配置文件', chalk.blue(configObj.configStruct.globalConfig.configStruct.orderConfigFilePath), chalk.green('成功'))
             })
             configObj.configStruct.orderConfig.emit('writeBack')
@@ -55,6 +57,6 @@ const createCmd = new Command('create')
         if (createCmd.args[0] === undefined) {
             console.log(chalk.red("请指定目录名"))
         } else {
-            creater.emit('create', path.resolve(process.cwd(), createCmd.args[0]))
+            creater.emit('create', createCmd.args[0])
         }
     })

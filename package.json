@@ -1,10 +1,10 @@
 {
   "name": "iorder-cli",
-  "version": "2.0.1",
+  "version": "2.0.3",
   "description": "Make order more automatical.",
   "main": "./dist/order.js",
   "scripts": {
-    "test": "node dist/order.js create hello",
+    "test": "node bin/order deli",
     "build": "pkg dist/order.js -t macos -o bin/order",
     "dpl": "sudo cp bin/order /usr/bin/",
     "bundle": "webpack",
@@ -32,8 +32,10 @@
     "ini": "^3.0.1",
     "jszip": "^3.10.1",
     "pkg": "^5.8.0",
+    "sass": "^1.57.1",
     "semver": "^7.3.8",
     "ts-loader": "^9.4.2",
+    "typescript": "^4.9.4",
     "webpack-cli": "^5.0.1"
   }
 }
