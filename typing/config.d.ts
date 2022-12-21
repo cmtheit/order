@@ -1,7 +1,18 @@
 import {Dayjs} from "dayjs";
+import * as EventEmitter from "events";
 
-export
-interface orderConfig {
+interface baseConfig<Config> extends EventEmitter {
+    configStruct: Config                       // 配置结构，即配置配置对象自身所代表配置的原有的结构
+    get(key: keyof Config): Config[typeof key];
+    init(): void;
+}
+
+interface fileStyleConfig<Config> extends baseConfig<Config> {
+    inited: boolean
+    writeBack(): void
+}
+
+interface orderConfigStruct {
     /**
      * 版本 2.0.0以上的 order.config.json 的内容
      */
@@ -21,16 +32,19 @@ interface orderConfig {
             money: number   // 到手数量
         }[]
     },
-    make: {                 // 交付配置信息
+    make: {                     // 交付配置信息
         includes: string[], // 匹配那些文件，格式兼容 C语言 fnmatch 函数
         archiveType: "zip", // 交付资源压缩类型，目前仅支持 ".zip"
         delivery: string    // 打包文件路径
-    },
+    }
     comment: string         // 评注内容
 }
 
-export
-interface globalConfig {
+interface orderConfig extends fileStyleConfig<orderConfigStruct> {
+}
+
+
+interface globalConfigStruct {
     /**
      * .order / order.ini 文件配置格式
      */
@@ -44,9 +58,23 @@ interface globalConfig {
     }
 }
 
-export
-interface programConfig {
+interface globalConfig extends fileStyleConfig<globalConfigStruct> {
+}
+
+interface programConfigStruct {
     globalConfigRoot: string,           // 全局配置 .order 文件夹所在根目，默认为 $HOME/.order，目前不可配置
     orderIniPath: string               // 全局配置文件夹下 order.ini的路径，默认为 order.ini
-    launchTime: Dayjs
+    launchTime: Dayjs                   // 启动时间
+}
+
+interface programConfig extends baseConfig<programConfigStruct> {
+}
+
+interface configConfigStruct {
+    programConfig: programConfig;
+    globalConfig: globalConfig;
+    orderConfig: orderConfig
+}
+
+interface config extends baseConfig<configConfigStruct> {
 }

@@ -1,41 +1,40 @@
 import {Command} from "commander";
-import {writeFileSync} from "fs";
-import {config_file_path} from "../../constants";
+import {configObj} from "../../config";
+import {initer} from "../../../typing/initer";
+import * as EventEmitter from "events";
+import chalk from "chalk";
+
+const initer = new
+class Initer extends EventEmitter implements initer {
+    constructor() {
+        super();
+        this.on('init', () => {
+            if (!configObj.configStruct.orderConfig.inited) {
+                configObj.configStruct.orderConfig.once('inited', () => {
+                    this.init()
+                })
+            } else {
+                this.init()
+            }
+        })
+    }
+    init() {
+        configObj.configStruct.orderConfig.once('writeBacked', () => {
+            console.log(`在 ${chalk.blue(process.cwd())} 初始化 order 项目.`)
+        })
+        configObj.configStruct.orderConfig.emit('writeBack');
+    }
+}
 
 export
-const init = new Command("init")
-
-init.option("-c <string>", "编号")
+const initCmd = new Command("init")
+    .description("初始化 order 项目")
+    .option("-c <string>", "编号")
     .option("-n <string>", "名称")
-    .option("-d <string>", "输出压缩文件路径")
-    .option("-b <string>", "起始时间")
-    .option("-d <string>", "截止时间")
-    .option("-w <number>", "财富")
-    .option("-i [<string>]", "输入路径")
     .action(() => {
-    const opts = init.opts()
-    const cfg = {
-        "code": opts.c || "A00000",
-        "name": opts.n || "iorder",
-        "flow": {
-            "begin": opts.b || new Date().toLocaleString(),
-            "due": opts.d || new Date().toLocaleString(),
-            "actual": []
-        },
-        "tech-tag": [],
-        "wealth": {
-            "total": opts.w && parseFloat(opts.w) || 0,
-            "pay-time": []
-        },
-        "omk": {
-            "include": [],
-            "archive-type": "zip",
-            "delivery": `${opts.n || "iorder"}.zip`
-        },
-        "comment": ""
-    }
-    const ctt = JSON.stringify(cfg, null, 4);
-    writeFileSync("order.config.json", Buffer.alloc(ctt.length, ctt, "utf-8"));
-    console.log("Init order file at ", process.cwd())
-    console.log("See", config_file_path)
-})
+        const opts = initCmd.opts();
+        const orderConfigObj = configObj.configStruct.orderConfig
+        orderConfigObj.emit('set', 'code', opts.c)
+        orderConfigObj.emit('set', 'name', opts.n)
+        initer.emit('init')
+    })

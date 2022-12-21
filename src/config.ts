@@ -3,112 +3,221 @@ import * as fs from "fs";
 import * as ini from "ini";
 import * as dayjs from "dayjs"
 import {version} from "./version";
-import {Dayjs} from "dayjs";
-import {programConfig, orderConfig, globalConfig} from "../typing/config";
+import {
+    programConfig,
+    orderConfig,
+    globalConfig,
+    fileStyleConfig,
+    baseConfig,
+    programConfigStruct,
+    globalConfigStruct,
+    orderConfigStruct,
+    configConfigStruct,
+    config
+} from "../typing/config";
+import * as EventEmitter from "events";
+import chalk from "chalk";
 
-export
-const programConfig  = new
-class ProgramConfig implements programConfig {
-    /**
-     * 程序配置对象，为硬编码的程序常量
-     */
-    globalConfigRoot: string;
-    orderIniPath: string;
-    launchTime: Dayjs = dayjs();
-
-    constructor() {
-        this.globalConfigRoot = path.resolve(process.env.HOME!, ".order");
-        this.orderIniPath = path.resolve(this.globalConfigRoot, "order.ini");
-    }
-
-    hasInited(): boolean {
-        return fs.existsSync(this.globalConfigRoot) && fs.existsSync(this.orderIniPath);
-    }
-
-    init(): void {
-        fs.mkdir(this.globalConfigRoot, () => {});
-        fs.writeFile(this.orderIniPath, `orderConfigFilePath: ${globalConfig.orderConfigFilePath}
-[timeFormat]
-begin: ${globalConfig.timeFormat.begin}
-due: ${globalConfig.timeFormat.due}
-actual: ${globalConfig.timeFormat.actual}
-pay: ${globalConfig.timeFormat.pay}`, () => {});
-    }
-}
-
-abstract class FileStyleConfig {
-    /**
-     * 文件型配置接口
-     */
-    /**
-     * 将配置写到文件中
-     */
-    abstract writeBack(): void;
-}
-
-export
-const globalConfig = new
-class GlobalConfig extends FileStyleConfig implements globalConfig {
-    /**
-     * order.ini 文件配置对象
-     */
-    orderConfigFilePath = "order.config.json";
-    ordersRoots: string[] = [];
-    private static readonly defaultTimeFormat = "YYYY-MM-DD HH:mm:ss"
-    timeFormat = {                       // 时间格式字符串
-        begin: GlobalConfig.defaultTimeFormat,
-        due: GlobalConfig.defaultTimeFormat,
-        actual: GlobalConfig.defaultTimeFormat,
-        pay: GlobalConfig.defaultTimeFormat
-    };
+abstract class BaseConfig<Config> extends EventEmitter implements baseConfig<Config> {
 
     constructor() {
         super();
-        if (programConfig.hasInited()) {
-            fs.readFile(programConfig.orderIniPath, (err, data) => {
-                const config = ini.parse(data.toString()) as globalConfig;
-                Object.assign(this, config);
+        this.init();
+        this.addListener('set', (name: keyof this['configStruct'], value: this['configStruct'][typeof name]) => {
+            if (value !== undefined) this.configStruct[name] = value
+        })
+    }
+    abstract init(): void;
+
+    abstract configStruct: Config;
+
+    get(key: keyof Config): Config[typeof key] {
+        return this.configStruct[key]
+    }
+}
+
+const programConfigObj  = new
+class ProgramConfig extends BaseConfig<programConfigStruct> implements programConfig {
+    /**
+     * 程序配置对象，为硬编码的程序常量
+     */
+    configStruct: programConfigStruct = {
+        globalConfigRoot: path.resolve(process.env.HOME!, ".order"),
+        orderIniPath: path.resolve(process.env.HOME!, ".order", "order.ini"),
+        launchTime: dayjs()
+    };
+
+    init() {}
+
+}
+
+abstract class FileStyleConfig<Config> extends BaseConfig<Config> implements fileStyleConfig<Config>{
+    /**
+     * 文件型配置接口
+     */
+    inited: boolean = false;
+    constructor() {
+        super();
+        this.on('writeBack', () => {
+            this.writeBack()
+        })
+    }
+    /**
+     * 将配置写到文件中
+     */
+    init() {
+        this.once('inited', () => {
+            this.inited = true
+        })
+    }
+    writeBack(): void {
+        this.emit('writeBacked')
+    }
+}
+
+const globalConfigObj = new
+class GlobalConfig extends FileStyleConfig<globalConfigStruct> implements globalConfig {
+    /**
+     * order.ini 文件配置对象
+     */
+
+    private static readonly defaultTimeFormat = "YYYY-MM-DD HH:mm:ss"
+
+    configStruct: globalConfigStruct = {
+        orderConfigFilePath: path.resolve(process.cwd(), "order.config.json"),
+        ordersRoots: [],
+        timeFormat: {                       // 时间格式字符串
+            begin: GlobalConfig.defaultTimeFormat,
+            due: GlobalConfig.defaultTimeFormat,
+            actual: GlobalConfig.defaultTimeFormat,
+            pay: GlobalConfig.defaultTimeFormat
+        }
+    }
+
+    constructor() {
+        super();
+        this.on('show', () => {
+            this.show()
+        })
+    }
+
+    hasInited(): boolean {
+        /**
+         * 检测一台机器是否运行过 order config init
+         */
+        return fs.existsSync(programConfigObj.configStruct.globalConfigRoot) && fs.existsSync(programConfigObj.configStruct.orderIniPath);
+    }
+
+    init() {
+        super.init()
+        if (this.hasInited()) {
+            fs.readFile(programConfigObj.configStruct.orderIniPath, (err, data) => {
+                if (data !== undefined) {
+                    const config = ini.parse(data.toString()) as globalConfigStruct;
+                    for (const attr in config) {
+                        if (attr === 'timeFormat') {
+                            Object.assign(this.configStruct.timeFormat, config[attr])
+                        } else {
+                            // @ts-ignore
+                            this.emit('set', attr, config[attr])
+                        }
+                    }
+                } else {
+                    console.log(chalk.yellow(`无法打开${programConfigObj.get('orderIniPath')}，请运行 order config init 初始化！`))
+                }
+                this.emit('inited')
+            })
+        } else {
+            console.log(chalk.yellow(`没有初始化 .order 目录，建议运行 order config init 初始化！`))
+        }
+    }
+
+    writeBack() {
+        fs.writeFile(programConfigObj.configStruct.orderIniPath, ini.stringify(this.configStruct), () => {
+            super.writeBack()
+        })
+    }
+
+    show() {
+        console.log(`Orders' configure file path(default order.config.json) is ${chalk.yellow(this.configStruct.orderConfigFilePath)}`)
+        if (this.configStruct.ordersRoots.length > 0) {
+            console.log(`Order roots are:`)
+            for (const root of this.configStruct.ordersRoots) {
+                if (fs.existsSync(root)) {
+                    if (fs.lstatSync(root).isDirectory()) {
+                        console.log(`\t${root} (${chalk.green(fs.readdirSync(root).length)}`)
+                    } else {
+                        console.log(`\t${root} (${chalk.red('not a directory')})`)
+                    }
+                } else {
+                    console.log(`\t${root} (${chalk.red('not exists')})`)
+                }
+            }
+        }
+    }
+}
+
+const orderConfigObj = new
+class OrderConfig extends FileStyleConfig<orderConfigStruct> implements orderConfig {
+    configStruct: orderConfigStruct = {
+        code: "0",
+        comment: "",
+        flow: {
+            begin: programConfigObj.configStruct.launchTime.format(globalConfigObj.configStruct.timeFormat.begin),
+            due: programConfigObj.configStruct.launchTime.format(globalConfigObj.configStruct.timeFormat.due),
+            actual: []
+        },
+        make: {
+            includes: [],
+            archiveType: "zip",
+            delivery: "dist.zip"
+        },
+        name: "order",
+        techTags: [],
+        version: version.version,
+        wealth: {
+            total: 0,
+            payTimes: []
+        }
+    }
+
+    init() {
+        super.init()
+        if (!globalConfigObj.inited) {
+            globalConfigObj.once('inited', () => {
+                fs.readFile(globalConfigObj.configStruct.orderConfigFilePath, (err, data) => {
+                    if (data !== undefined) {
+                        const config = JSON.parse(data.toString()) as orderConfigStruct;
+                        Object.assign(this.configStruct, config);
+                    }
+                    this.emit("inited")
+                })
+            })
+        } else {
+            fs.readFile(globalConfigObj.configStruct.orderConfigFilePath, (err, data) => {
+                if (data !== undefined) {
+                    const config = JSON.parse(data.toString()) as orderConfigStruct;
+                    Object.assign(this.configStruct, config);
+                }
+                this.emit("inited")
             })
         }
     }
 
     writeBack() {
-        fs.writeFile(programConfig.orderIniPath, ini.stringify(this), () => {})
+        fs.writeFile(globalConfigObj.configStruct.orderConfigFilePath, Buffer.from(JSON.stringify(this.configStruct, null, 4)), () => {
+            super.writeBack()
+        })
     }
 }
 
 export
-const orderConfig = new
-class OrderConfig extends FileStyleConfig implements orderConfig {
-    code: string = "0";
-    comment: string = "";
-    flow: { begin: string; due: string; actual: string[] } = {
-        begin: dayjs(new Date()).format(globalConfig.timeFormat.begin),
-        due: dayjs(new Date()).format(globalConfig.timeFormat.due),
-        actual: []
-    };
-    make: { includes: string[]; archiveType: "zip"; delivery: string } = {
-        includes: [],
-        archiveType: "zip",
-        delivery: "dist.zip"
-    };
-    name: string = "order";
-    techTags: string[] = [];
-    version: version = version.version;
-    wealth: { total: number; payTimes: { time: string; money: number }[] } = {
-        total: 0,
-        payTimes: []
-    };
-
-    constructor() {
-        super()
-        fs.readFile(globalConfig.orderConfigFilePath, (err, data) => {
-            const config = JSON.parse(data.toString()) as orderConfig;
-            Object.assign(this, config);
-        })
+const configObj = new
+class Config extends BaseConfig<configConfigStruct> implements config {
+    configStruct: configConfigStruct = {
+        programConfig: programConfigObj,
+        globalConfig: globalConfigObj,
+        orderConfig: orderConfigObj
     }
-
-    writeBack() {
-        fs.writeFile(globalConfig.orderConfigFilePath, Buffer.from(JSON.stringify(this)), () => {})
-    }
+    init(): void {}
 }

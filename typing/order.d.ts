@@ -1,3 +1,5 @@
+import {orderConfig} from "./config";
+
 type payState =
     | "no"          // 尚未付款
     | "part"        // 付部分款项

@@ -4,66 +4,42 @@
  */
 
 import {Command} from "commander";
-import {order_config_file_ini, order_config_dir} from "../../config";
+import {configObj} from "../../../../config";
 import chalk from "chalk";
 import * as fs from "fs"
-import {error, warning} from "../../../../../util/error";
+import * as EventEmitter from "events";
 
+const configIniter = new
+class ConfigIniter extends EventEmitter {
+    constructor() {
+        super();
+        this.on('configInit', () => {
+            if (!configObj.configStruct.globalConfig.inited) {
+                configObj.configStruct.globalConfig.once('inited', () => {
+                    this.configInit()
+                })
+            } else {
+                this.configInit()
+            }
+        })
+    }
 
-const init_ctt = "; order config file\n" +
-        "; Specifying all roots thad orders settle.\n" +
-        "; When using order statistic commad, dirs under dirs specified in the root configuration will be read and be treat as orders.\n"
+    configInit(): void {
+        fs.mkdir(configObj.configStruct.programConfig.configStruct.globalConfigRoot, () => {});
+        console.log(`创建配置目录于 ${chalk.blue(configObj.configStruct.programConfig.configStruct.globalConfigRoot)}`)
+        configObj.configStruct.globalConfig.once('writeBacked', () => {
+            console.log(`重写初始化配置文件于 ${chalk.blue(configObj.configStruct.programConfig.configStruct.orderIniPath)}`)
+        })
+        configObj.configStruct.globalConfig.emit('writeBack')
+    }
+}
 
 /**
  * 初始化 init 文件
  */
-function init_init_file() {
-    fs.writeFileSync(order_config_file_ini, init_ctt, {encoding: 'utf-8'});
-}
-
 export
-const config_init = new Command("init")
-    .description(`Create ${order_config_dir} directory and ${order_config_file_ini} file. `)
-    .option("-f, --force", `Force recreate. Regradless the existence of ${order_config_dir} and ${order_config_file_ini}`)
+const configInitCmd = new Command("init")
+    .description(`创建 ${chalk.blue(configObj.configStruct.programConfig.configStruct.globalConfigRoot)} 目录并创建 ${configObj.configStruct.programConfig.configStruct.orderIniPath} 文件. `)
     .action(() => {
-        const opts = config_init.opts();
-        Promise.resolve()
-            .then(() => {
-                if (opts.f) {
-                    if (!fs.existsSync(order_config_dir)) {
-                        try {
-                            fs.mkdirSync(order_config_dir)
-                        } catch(e) {
-                            throw `Create ${order_config_dir} error with ${e}`
-                        }
-                        console.log(`Create ${order_config_dir} successfully.`)
-                    } else {
-                        console.log(`${order_config_dir} has already existed.`);
-                    }
-                    try {
-                        fs.writeFileSync(order_config_file_ini, init_ctt, {encoding: 'utf-8'});
-                    } catch(e) {
-                        throw `Create ${order_config_file_ini} error with: ${e}`
-                    }
-                    console.log(`Create ${order_config_file_ini} successfully.`)
-                } else {
-                    if (fs.existsSync(order_config_dir)) {
-                        warning(`Directory ${order_config_dir} has already existed.`)
-                    } else {
-                        if (fs.existsSync(order_config_file_ini)) {
-                            warning(`File ${order_config_file_ini} has already existed.`)
-                        } else {
-                            try {
-                                fs.writeFileSync(order_config_file_ini, init_ctt, {encoding: 'utf-8'})
-                            } catch (e) {
-                                throw `Create ${order_config_file_ini} error with: ${e}`
-                            }
-                            console.log(chalk.green(`Create ${order_config_file_ini} successfully.`))
-                        }
-                    }
-                }
-            })
-            .catch((e) => {
-                error(e)
-            })
+        configIniter.emit('configInit')
     })

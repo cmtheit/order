@@ -1,29 +1,39 @@
 {
-  "name": "iorder",
-  "version": "2.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "iorder-cli",
+  "version": "2.0.1",
+  "description": "Make order more automatical.",
+  "main": "./dist/order.js",
   "scripts": {
-    "test": "./bin/order make",
-    "build": "pkg dist/main.js -t macos -o bin/order",
+    "test": "node dist/order.js create hello",
+    "build": "pkg dist/order.js -t macos -o bin/order",
     "dpl": "sudo cp bin/order /usr/bin/",
-    "bundle": "webpack"
+    "bundle": "webpack",
+    "clear": "python3 clearjs.py"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "dependencies": {
-    "@types/node": "^18.11.9",
+  "bin": {
+    "order": "bin/order"
+  },
+  "files": [
+    "dist/order.js",
+    "bin/order"
+  ],
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/ini": "^1.3.31",
+    "@types/node": "^18.11.17",
     "@types/semver": "^7.3.13",
     "chalk": "^5.2.0",
     "commander": "^9.4.1",
     "dayjs": "^1.11.7",
+    "globby": "^13.1.3",
     "ini": "^3.0.1",
     "jszip": "^3.10.1",
     "pkg": "^5.8.0",
-    "semver": "^7.3.8"
-  },
-  "devDependencies": {
-    "@types/ini": "^1.3.31"
+    "semver": "^7.3.8",
+    "ts-loader": "^9.4.2",
+    "webpack-cli": "^5.0.1"
   }
 }
